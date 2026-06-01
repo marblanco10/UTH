@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pizarra Colaborativa · IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Caveat:wght@600;700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#1a2024;--sf:#1e2a30;--ch:#e8e0d0;--dm:rgba(232,224,208,.42);
+  --c0:#F97316;--c1:#60A5FA;--c2:#4ADE80;--c3:#C084FC;--yw:#FDE68A;--rd:#F87171;
+  --ui:'Inter Tight',sans-serif;--ck:'Kalam',cursive;--cv:'Caveat',cursive}
+body{background:var(--bg);color:var(--ch);font-family:var(--ui);min-height:100vh;overflow-x:hidden}
+/* topbar */
+#tb{position:relative;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 20px;
+  background:rgba(26,32,36,.97);border-bottom:1px dashed rgba(232,224,208,.12);flex-wrap:wrap}
+.tbl{flex:1;min-width:180px;display:flex;flex-direction:column;gap:3px}
+.ic{background:transparent;border:none;border-bottom:2px dashed rgba(232,224,208,.22);
+  color:var(--ch);font-family:var(--ck);outline:none;padding:3px 2px;transition:border-color .2s}
+.ic:focus{border-bottom-color:rgba(232,224,208,.6)}
+.ic::placeholder{color:rgba(232,224,208,.26)}
+#sn{font-size:1.4rem;font-weight:700;width:100%}
+#sd{font-size:.92rem;width:155px}
+.tbr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{font-family:var(--ui);font-size:.8rem;font-weight:600;padding:6px 13px;border-radius:7px;border:none;cursor:pointer;transition:all .15s}
+.bgo{background:transparent;border:1px solid rgba(232,224,208,.2);color:var(--dm)}
+.bgo:hover{border-color:rgba(232,224,208,.5);color:var(--ch)}
+.bdn{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.28);color:var(--rd)}
+.bdn:hover{background:rgba(248,113,113,.2)}
+.bdm{background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.28);color:#93C5FD}
+.bdm:hover{background:rgba(96,165,250,.2)}
+.bpd{background:rgba(253,230,138,.09);border:1px solid rgba(253,230,138,.28);color:var(--yw)}
+.bpd:hover{background:rgba(253,230,138,.18)}
+#lbtn{width:52px;height:36px;background:#fff;border-radius:7px;border:2px dashed #ccc;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+  box-shadow:0 2px 8px rgba(0,0,0,.28);transition:border-color .2s;flex-shrink:0}
+#lbtn:hover{border-color:#888}
+#lbtn img{width:100%;height:100%;object-fit:contain}
+#lbtn span{font-size:.52rem;color:#aaa;text-align:center;line-height:1.2;padding:2px}
+#li{display:none}
+/* board selector */
+#bsel{position:relative;z-index:10;display:flex;align-items:center;gap:10px;padding:8px 20px;
+  background:rgba(26,32,36,.92);border-bottom:1px dashed rgba(232,224,208,.08);flex-wrap:wrap}
+#bsel label{font-family:var(--ck);font-size:.88rem;color:var(--dm)}
+.cbs{display:flex;gap:5px}
+.cb{font-family:var(--ui);font-weight:700;width:34px;height:34px;border-radius:7px;
+  border:2px solid rgba(232,224,208,.22);background:transparent;color:var(--dm);
+  cursor:pointer;font-size:.95rem;transition:all .18s;display:flex;align-items:center;justify-content:center}
+.cb.on{background:var(--c0);border-color:var(--c0);color:#fff;box-shadow:0 0 10px rgba(249,115,22,.45)}
+.cb:hover:not(.on){border-color:rgba(232,224,208,.5);color:var(--ch);background:rgba(232,224,208,.06)}
+#sh{font-family:var(--ck);font-size:.78rem;color:rgba(232,224,208,.26);margin-left:4px}
+/* boards */
+#ba{display:grid;gap:0;padding:20px 16px;min-height:320px}
+#ba.c2{grid-template-columns:repeat(2,1fr)}
+#ba.c3{grid-template-columns:repeat(3,1fr)}
+#ba.c4{grid-template-columns:repeat(4,1fr)}
+.bc{padding:0 16px;position:relative;animation:fiu .3s ease}
+.bc:not(:last-child)::after{content:'';position:absolute;right:0;top:8%;height:84%;border-right:2px dashed rgba(232,224,208,.1)}
+@keyframes fiu{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.btw{margin-bottom:12px;text-align:center}
+.bt{font-family:var(--cv);font-size:1.48rem;font-weight:700;background:transparent;border:none;
+  text-align:center;width:100%;outline:none;border-bottom:2px dashed transparent;
+  padding:3px 4px;cursor:pointer;transition:border-color .2s}
+.bt:focus{border-bottom-color:rgba(255,255,255,.22);cursor:text}
+.bc[data-c="0"] .bt{color:var(--c0);text-shadow:0 0 10px rgba(249,115,22,.4)}
+.bc[data-c="1"] .bt{color:var(--c1);text-shadow:0 0 10px rgba(96,165,250,.4)}
+.bc[data-c="2"] .bt{color:var(--c2);text-shadow:0 0 10px rgba(74,222,128,.4)}
+.bc[data-c="3"] .bt{color:var(--c3);text-shadow:0 0 10px rgba(192,132,252,.4)}
+.aa{background:rgba(255,255,255,.04);border:1.5px dashed rgba(232,224,208,.16);border-radius:9px;padding:10px;margin-bottom:12px}
+.at{width:100%;background:transparent;border:none;outline:none;color:var(--ch);
+  font-family:var(--ck);font-size:.92rem;resize:vertical;min-height:60px;line-height:1.5}
+.at::placeholder{color:rgba(232,224,208,.24)}
+.ar{display:flex;align-items:center;justify-content:space-between;margin-top:6px;gap:6px}
+.ht{font-size:.64rem;color:rgba(232,224,208,.2)}
+.badd{font-family:var(--ui);font-size:.74rem;font-weight:600;padding:5px 10px;border-radius:6px;border:none;cursor:pointer;color:#fff;transition:all .15s}
+.bc[data-c="0"] .badd{background:var(--c0)}
+.bc[data-c="1"] .badd{background:var(--c1);color:#1a2024}
+.bc[data-c="2"] .badd{background:var(--c2);color:#1a2024}
+.bc[data-c="3"] .badd{background:var(--c3);color:#1a2024}
+.badd:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.il{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;padding-right:2px}
+.il::-webkit-scrollbar{width:3px}
+.il::-webkit-scrollbar-thumb{background:rgba(232,224,208,.15);border-radius:2px}
+.ic2{position:relative;background:rgba(255,255,255,.04);border-radius:8px;padding:8px 28px 8px 10px;
+  animation:iti .2s ease;border-left:3px solid transparent}
+@keyframes iti{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
+.bc[data-c="0"] .ic2{border-left-color:rgba(249,115,22,.4)}
+.bc[data-c="1"] .ic2{border-left-color:rgba(96,165,250,.4)}
+.bc[data-c="2"] .ic2{border-left-color:rgba(74,222,128,.4)}
+.bc[data-c="3"] .ic2{border-left-color:rgba(192,132,252,.4)}
+.it{font-family:var(--ck);font-size:.88rem;color:var(--ch);line-height:1.4}
+.itag{font-family:var(--ui);font-size:.58rem;color:rgba(232,224,208,.28);margin-top:2px}
+.brm{position:absolute;top:6px;right:6px;background:none;border:none;cursor:pointer;
+  color:rgba(248,113,113,.3);font-size:.78rem;opacity:0;transition:opacity .15s;padding:2px}
+.ic2:hover .brm{opacity:1}
+.brm:hover{color:var(--rd)!important;opacity:1!important}
+.emp{text-align:center;font-family:var(--ck);font-size:.84rem;color:rgba(232,224,208,.16);padding:20px 0;line-height:1.9}
+/* action bar */
+#ab{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 20px;
+  border-top:1px dashed rgba(232,224,208,.1);flex-wrap:wrap}
+.bai{background:linear-gradient(135deg,#F97316,#EF4444);color:#fff;
+  box-shadow:0 0 14px rgba(249,115,22,.38);font-size:.9rem;padding:9px 22px;border-radius:8px;
+  font-family:var(--ui);font-weight:700;border:none;cursor:pointer;transition:all .15s}
+.bai:hover{box-shadow:0 0 22px rgba(249,115,22,.55);transform:translateY(-1px)}
+.bai:disabled{opacity:.6;cursor:not-allowed;transform:none!important}
+.pt{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.04);
+  border:1px solid rgba(232,224,208,.12);border-radius:8px;padding:5px 10px}
+.pt label{font-size:.7rem;color:var(--dm)}
+.pt select{background:transparent;border:none;color:var(--ch);font-family:var(--ui);font-size:.76rem;outline:none;cursor:pointer}
+.pt select option{background:#1a2024}
+.apid{font-size:.66rem;color:#4ADE80;display:flex;align-items:center;gap:3px}
+.apid::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:#4ADE80;box-shadow:0 0 5px #4ADE80;animation:pl 2s infinite}
+@keyframes pl{0%,100%{opacity:1}50%{opacity:.3}}
+/* error */
+#eb{background:rgba(248,113,113,.07);border:1.5px dashed rgba(248,113,113,.28);
+  border-radius:10px;padding:14px;margin:0 20px 4px;display:none}
+#eb.on{display:block}
+#eb h4{font-size:.86rem;font-weight:700;color:var(--rd);margin-bottom:5px}
+#eb p{font-size:.78rem;color:rgba(248,113,113,.76);line-height:1.5;margin-bottom:8px;white-space:pre-wrap}
+.ebt{display:flex;gap:6px;flex-wrap:wrap}
+/* diagram */
+#ds{padding:20px 16px;border-top:1px dashed rgba(232,224,208,.12);display:none}
+#ds.on{display:block;animation:fiu .4s ease}
+.dh{text-align:center;margin-bottom:16px}
+.dh h2{font-family:var(--cv);font-size:1.55rem;font-weight:700;color:var(--ch);
+  text-shadow:0 0 14px rgba(253,230,138,.2)}
+.dh p{font-family:var(--ck);font-size:.88rem;color:rgba(232,224,208,.38);margin-top:3px}
+#dsw{background:rgba(255,255,255,.02);border:1px dashed rgba(232,224,208,.08);
+  border-radius:10px;overflow-x:auto;margin-bottom:20px}
+#dsvg{display:block}
+#ca{display:flex;flex-direction:column;gap:12px}
+.cc{background:rgba(255,255,255,.04);border:1.5px solid rgba(232,224,208,.09);border-radius:11px;padding:14px 16px;animation:fiu .3s ease}
+.cch{display:flex;align-items:flex-start;gap:10px;margin-bottom:9px}
+.cn{font-family:var(--cv);font-size:1.8rem;font-weight:700;color:rgba(232,224,208,.16);line-height:1;min-width:36px;flex-shrink:0}
+.ctw{flex:1}
+.ct{font-family:var(--ck);font-size:1rem;font-weight:700;color:var(--ch);margin-bottom:3px}
+.ptag{display:inline-block;font-family:var(--ui);font-size:.63rem;font-weight:700;padding:2px 7px;border-radius:4px;letter-spacing:.04em;text-transform:uppercase}
+.ph{background:rgba(253,230,138,.16);color:var(--yw);border:1px solid rgba(253,230,138,.26)}
+.pm{background:rgba(96,165,250,.12);color:#93C5FD;border:1px solid rgba(96,165,250,.2)}
+.css2{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+.chip{font-family:var(--ui);font-size:.67rem;font-weight:600;padding:2px 8px;border-radius:15px;border:1.5px solid}
+.cpw{border:1.5px dashed rgba(253,230,138,.24);border-radius:8px;padding:10px;margin-bottom:9px;background:rgba(253,230,138,.025)}
+.cpl{font-family:var(--ui);font-size:.62rem;color:rgba(253,230,138,.4);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
+.cpta{font-family:var(--ck);font-size:.87rem;color:var(--ch);line-height:1.5;background:transparent;border:none;outline:none;width:100%;resize:vertical;min-height:42px}
+.ccf{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.bsm{font-family:var(--ui);font-size:.7rem;font-weight:600;padding:4px 8px;border-radius:6px;border:1px solid;cursor:pointer;transition:all .15s;background:transparent}
+.bec{border-color:rgba(96,165,250,.28);color:#93C5FD}
+.bec:hover{background:rgba(96,165,250,.1)}
+.bdc{border-color:rgba(248,113,113,.22);color:var(--rd)}
+.bdc:hover{background:rgba(248,113,113,.1)}
+#bam{display:flex;align-items:center;gap:7px;margin-top:6px;font-family:var(--ck);font-size:.9rem;
+  background:transparent;border:2px dashed rgba(232,224,208,.16);color:var(--dm);
+  border-radius:8px;padding:8px 16px;cursor:pointer;transition:all .2s}
+#bam:hover{border-color:rgba(232,224,208,.36);color:var(--ch)}
+/* footer */
+#fb{display:flex;align-items:center;justify-content:space-between;padding:6px 20px;
+  border-top:1px solid rgba(232,224,208,.05);background:rgba(26,32,36,.97)}
+.asi{font-family:var(--ui);font-size:.67rem;color:rgba(232,224,208,.26);display:flex;align-items:center;gap:5px}
+.asi::before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:rgba(74,222,128,.42)}
+.brd{font-size:.62rem;color:rgba(232,224,208,.13)}
+/* modals */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;
+  display:flex;align-items:center;justify-content:center;padding:16px;animation:fad .15s ease}
+@keyframes fad{from{opacity:0}to{opacity:1}}
+.mo.h{display:none}
+.mb{background:var(--sf);border:1px solid rgba(232,224,208,.13);border-radius:13px;padding:24px;
+  width:100%;max-width:450px;max-height:82vh;overflow-y:auto;animation:sci .2s ease}
+@keyframes sci{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:scale(1)}}
+.mb.w{max-width:560px}
+.mti{font-family:var(--cv);font-size:1.3rem;font-weight:700;color:var(--ch);margin-bottom:3px}
+.mst{font-family:var(--ck);font-size:.84rem;color:var(--dm);margin-bottom:16px}
+.mdv{border:none;border-top:1px dashed rgba(232,224,208,.12);margin:12px 0}
+.mac{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.mf{margin-bottom:12px}
+.ml{font-family:var(--ui);font-size:.7rem;font-weight:600;color:var(--dm);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;display:block}
+.mi,.ms,.mta{width:100%;background:rgba(255,255,255,.05);border:1.5px solid rgba(232,224,208,.13);
+  border-radius:8px;padding:7px 10px;color:var(--ch);font-family:var(--ui);font-size:.86rem;outline:none;transition:border-color .2s}
+.mi:focus,.ms:focus,.mta:focus{border-color:rgba(232,224,208,.36)}
+.ms option{background:var(--sf)}
+.mta{resize:vertical;min-height:68px}
+.ar2{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed rgba(232,224,208,.1)}
+.ar2:last-child{border-bottom:none}
+.af{flex:1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.ai{background:rgba(255,255,255,.05);border:1px solid rgba(232,224,208,.12);border-radius:6px;padding:5px 6px;color:var(--ch);font-family:var(--ui);font-size:.74rem;outline:none;width:100%}
+.ai::placeholder{color:rgba(232,224,208,.2)}
+.brat{background:none;border:none;cursor:pointer;color:rgba(248,113,113,.3);font-size:.9rem;padding:3px;transition:color .15s}
+.brat:hover{color:var(--rd)}
+#baa{font-family:var(--ui);font-size:.72rem;background:rgba(255,255,255,.04);border:1px dashed rgba(232,224,208,.2);color:var(--dm);border-radius:6px;padding:5px 10px;cursor:pointer;margin-top:8px;transition:all .15s}
+#baa:hover{border-color:rgba(232,224,208,.4);color:var(--ch)}
+.tst{position:fixed;bottom:52px;right:16px;z-index:9999;font-family:var(--ui);font-size:.78rem;font-weight:600;padding:8px 14px;border-radius:8px;animation:fad .2s ease;pointer-events:none}
+.tst.ok{background:rgba(74,222,128,.9);color:#1a2024}
+.tst.er{background:rgba(248,113,113,.9);color:#fff}
+.sp{display:inline-block;width:15px;height:15px;border:2.5px solid rgba(255,255,255,.22);border-top-color:#fff;border-radius:50%;animation:rot .7s linear infinite;vertical-align:middle;margin-right:5px}
+@keyframes rot{to{transform:rotate(360deg)}}
+@media(max-width:760px){#ba.c3,#ba.c4{grid-template-columns:repeat(2,1fr)}.af{grid-template-columns:1fr}}
+@media(max-width:440px){#ba.c2,#ba.c3,#ba.c4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- MODAL CLEAR -->
+<div id="m-cl" class="mo h">
+  <div class="mb">
+    <div class="mti">¿Limpiar todo?</div>
+    <div class="mst">Se eliminarán todos los aportes, conexiones y el diagrama. No se puede deshacer.</div>
+    <div class="mac">
+      <button class="btn bgo" onclick="hm('m-cl')">Cancelar</button>
+      <button class="btn bdn" onclick="doClear()">Sí, limpiar todo</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDIT CONNECTION -->
+<div id="m-ec" class="mo h">
+  <div class="mb w">
+    <div class="mti">Editar conexión</div>
+    <hr class="mdv">
+    <div class="mf"><label class="ml">Línea estratégica</label><input id="ec-ti" class="mi" type="text"></div>
+    <div class="mf"><label class="ml">Propuesta de acción</label><textarea id="ec-pr" class="mta" rows="4"></textarea></div>
+    <div class="mf"><label class="ml">Prioridad</label>
+      <select id="ec-prio" class="ms"><option value="alta">Alta</option><option value="media">Media</option></select></div>
+    <div class="mac">
+      <button class="btn bgo" onclick="hm('m-ec')">Cancelar</button>
+      <button class="bai" style="padding:7px 18px;font-size:.82rem" onclick="saveEC()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ADD MANUAL -->
+<div id="m-ac" class="mo h">
+  <div class="mb w">
+    <div class="mti">Agregar conexión manual</div>
+    <div class="mst">Identifica una convergencia que la IA no detectó.</div>
+    <hr class="mdv">
+    <div class="mf"><label class="ml">Línea estratégica</label><input id="ac-ti" class="mi" type="text" placeholder="Título…"></div>
+    <div class="mf"><label class="ml">Propuesta de acción</label><textarea id="ac-pr" class="mta" rows="3"></textarea></div>
+    <div class="mf"><label class="ml">Prioridad</label>
+      <select id="ac-prio" class="ms"><option value="alta">Alta</option><option value="media">Media</option></select></div>
+    <div class="mf"><label class="ml">Aportes conectados (mín. 2 pizarras)</label><div id="ac-src"></div></div>
+    <div class="mac">
+      <button class="btn bgo" onclick="hm('m-ac')">Cancelar</button>
+      <button class="bai" style="padding:7px 18px;font-size:.82rem" onclick="saveAC()">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ATTENDEES -->
+<div id="m-at" class="mo h">
+  <div class="mb w">
+    <div class="mti">Registro de asistentes</div>
+    <div class="mst">Aparecerán en el encabezado del acta y en las firmas.</div>
+    <hr class="mdv">
+    <div id="at-lst"></div>
+    <button id="baa" onclick="addAtt()">+ Agregar asistente</button>
+    <div class="mac">
+      <button class="btn bgo" onclick="hm('m-at')">Cancelar</button>
+      <button class="btn bpd" onclick="genPDF()">Generar acta PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<div id="tb">
+  <div class="tbl">
+    <input id="sn" class="ic" type="text" placeholder="Nombre de la jornada…" oninput="dbSave()">
+    <input id="sd" class="ic" type="text" placeholder="Fecha…" oninput="dbSave()">
+  </div>
+  <div class="tbr">
+    <div id="lbtn" title="Cargar logo" onclick="document.getElementById('li').click()">
+      <img id="lprev" style="display:none" alt="">
+      <span id="lhint">Logo</span>
+    </div>
+    <input id="li" type="file" accept="image/*" onchange="handleLogo(this)">
+    <button class="btn bdm" onclick="loadDemo()">Demo</button>
+    <button class="btn bdn" onclick="sm('m-cl')">Limpiar</button>
+    <button class="btn bpd" onclick="openAtt()">Acta PDF</button>
+  </div>
+</div>
+
+<!-- BOARD SELECTOR -->
+<div id="bsel">
+  <label>Número de pizarras:</label>
+  <div class="cbs">
+    <button class="cb" data-n="2" onclick="setN(2)">2</button>
+    <button class="cb" data-n="3" onclick="setN(3)">3</button>
+    <button class="cb" data-n="4" onclick="setN(4)">4</button>
+  </div>
+  <span id="sh">Personaliza el nombre de cada pizarra haciendo clic en el título</span>
+</div>
+
+<!-- BOARDS -->
+<div id="ba" class="c3"></div>
+
+<!-- ERROR BOX -->
+<div id="eb">
+  <h4 id="et">Error al trazar hilos</h4>
+  <p id="em"></p>
+  <div class="ebt">
+    <button class="btn bgo" onclick="doTrace()">↺ Reintentar</button>
+    <button class="btn bgo" onclick="hideErr()">Cerrar</button>
+    <button class="btn bgo" onclick="hideErr();openAddConn()">+ Agregar manual</button>
+  </div>
+</div>
+
+<!-- ACTION BAR -->
+<div id="ab">
+  <button class="bai" id="bai" onclick="doTrace()">✦ Trazar hilos con IA</button>
+  <div class="pt">
+    <label>Motor:</label>
+    <select id="ai-p" onchange="dbSave()">
+      <option value="openai">OpenAI GPT-4o</option>
+      <option value="gemini">Google Gemini</option>
+    </select>
+    <span class="apid">API lista</span>
+  </div>
+</div>
+
+<!-- DIAGRAM -->
+<div id="ds">
+  <div class="dh">
+    <h2>Los hilos conectores</h2>
+    <p>Donde se cruzan las experiencias, nacen las líneas estratégicas</p>
+  </div>
+  <div id="dsw"><svg id="dsvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div id="ca"></div>
+  <button id="bam" onclick="openAddConn()">+ Agregar conexión manual</button>
+</div>
+
+<!-- FOOTER -->
+<div id="fb">
+  <div class="asi" id="asi">Autoguardado activo</div>
+  <div class="brd">Pizarra Colaborativa · IA</div>
+</div>
+
+<script>
+const COLS=['#F97316','#60A5FA','#4ADE80','#C084FC'];
+const DTTL=['Pizarra A','Pizarra B','Pizarra C','Pizarra D'];
+const ROM=['I','II','III','IV','V','VI','VII','VIII','IX'];
+
+let S={sn:'',sd:'',n:3,
+  boards:[{t:'',items:[]},{t:'',items:[]},{t:'',items:[]},{t:'',items:[]}],
+  conns:[],att:[],prov:'openai',logo:null};
+let editCI=-1, saveTimer=null;
+
+function q(s){return document.querySelector(s)}
+function qa(s){return document.querySelectorAll(s)}
+function pad(n){return String(n).padStart(2,'0')}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function svgE(t,a={}){const e=document.createElementNS('http://www.w3.org/2000/svg',t);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,String(v)));return e}
+
+function toast(msg,type='ok'){
+  const t=document.createElement('div');
+  t.className='tst '+type; t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),2800);
+}
+
+function sm(id){q('#'+id).classList.remove('h')}
+function hm(id){q('#'+id).classList.add('h')}
+
+document.querySelectorAll('.mo').forEach(el=>{
+  el.addEventListener('click',e=>{if(e.target===el)el.classList.add('h')});
+});
+
+// ---- PERSISTENCE ----
+function save(){
+  try{
+    S.sn=q('#sn').value; S.sd=q('#sd').value; S.prov=q('#ai-p').value;
+    localStorage.setItem('pzb3',JSON.stringify(S));
+    const t=new Date();
+    q('#asi').textContent='Autoguardado · '+pad(t.getHours())+':'+pad(t.getMinutes());
+  }catch(e){}
+}
+function dbSave(){clearTimeout(saveTimer);saveTimer=setTimeout(save,700)}
+function load(){
+  try{
+    const r=localStorage.getItem('pzb3');
+    if(r){const d=JSON.parse(r);Object.assign(S,d);while(S.boards.length<4)S.boards.push({t:'',items:[]})}
+  }catch(e){}
+}
+
+// ---- RENDER ----
+function renderAll(){
+  q('#sn').value=S.sn; q('#sd').value=S.sd; q('#ai-p').value=S.prov||'openai';
+  updateNBtns(); renderBoards();
+  if(S.conns&&S.conns.length>0){renderDiagram();q('#ds').classList.add('on')}
+  if(S.logo){q('#lprev').src=S.logo;q('#lprev').style.display='block';q('#lhint').style.display='none'}
+}
+
+function updateNBtns(){
+  qa('.cb').forEach(b=>b.classList.toggle('on',parseInt(b.dataset.n)===S.n));
+  q('#ba').className='c'+S.n;
+}
+
+function getBL(i){return(S.boards[i]&&S.boards[i].t)||DTTL[i]}
+
+function renderBoards(){
+  const area=q('#ba');
+  area.innerHTML='';
+  for(let i=0;i<S.n;i++) area.appendChild(mkCol(i));
+}
+
+function mkCol(i){
+  const b=S.boards[i];
+  const col=document.createElement('div');
+  col.className='bc'; col.dataset.c=i;
+
+  const tw=document.createElement('div'); tw.className='btw';
+  const ti=document.createElement('input');
+  ti.className='bt'; ti.type='text'; ti.value=b.t; ti.placeholder=DTTL[i];
+  ti.addEventListener('input',()=>{S.boards[i].t=ti.value;dbSave()});
+  tw.appendChild(ti); col.appendChild(tw);
+
+  const aa=document.createElement('div'); aa.className='aa';
+  const ta=document.createElement('textarea');
+  ta.className='at'; ta.rows=3; ta.placeholder='Escribe un aporte… (Ctrl+Enter)';
+  ta.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();doAdd(i,ta)}});
+  aa.appendChild(ta);
+  const ar=document.createElement('div'); ar.className='ar';
+  const ht=document.createElement('span'); ht.className='ht'; ht.textContent='Ctrl+Enter';
+  const ab2=document.createElement('button'); ab2.className='badd'; ab2.textContent='+ Agregar a la pizarra';
+  ab2.addEventListener('click',()=>doAdd(i,ta));
+  ar.appendChild(ht); ar.appendChild(ab2); aa.appendChild(ar); col.appendChild(aa);
+
+  const list=document.createElement('div'); list.className='il'; list.id='il-'+i;
+  if(!b.items||!b.items.length){
+    list.innerHTML='<div class="emp">☁ Sin aportes aún<br>Comparte las ideas de tu equipo</div>';
+  } else {
+    b.items.forEach((item,j)=>list.appendChild(mkItem(i,j,item)));
+  }
+  col.appendChild(list);
+  return col;
+}
+
+function mkItem(bi,ii,text){
+  const c=document.createElement('div'); c.className='ic2';
+  const syms=['●','◆','▲','■'];
+  c.innerHTML=`<div class="it">${esc(text)}</div>`+
+    `<div class="itag">${syms[bi]||'·'} ${esc(getBL(bi))} · ${ii+1}</div>`+
+    `<button class="brm" title="Eliminar" onclick="rmItem(${bi},${ii})">✕</button>`;
+  return c;
+}
+
+function doAdd(bi,ta){
+  const t=ta.value.trim(); if(!t) return;
+  if(!S.boards[bi]) S.boards[bi]={t:'',items:[]};
+  S.boards[bi].items.push(t); save();
+  const list=q('#il-'+bi);
+  if(list){
+    const emp=list.querySelector('.emp'); if(emp) emp.remove();
+    list.appendChild(mkItem(bi,S.boards[bi].items.length-1,t));
+    list.scrollTop=list.scrollHeight;
+  }
+  ta.value='';
+}
+
+function rmItem(bi,ii){
+  S.boards[bi].items.splice(ii,1); save(); renderBoards();
+}
+
+function setN(n){
+  S.n=n; save(); updateNBtns(); renderBoards();
+}
+
+// ---- ACTIONS ----
+function doClear(){
+  hm('m-cl');
+  S.sn=''; S.sd='';
+  S.boards=[{t:'',items:[]},{t:'',items:[]},{t:'',items:[]},{t:'',items:[]}];
+  S.conns=[]; S.logo=null;
+  q('#sn').value=''; q('#sd').value='';
+  q('#lprev').style.display='none'; q('#lhint').style.display='';
+  q('#ds').classList.remove('on');
+  renderBoards(); save();
+}
+
+function handleLogo(inp){
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=e=>{
+    S.logo=e.target.result;
+    q('#lprev').src=e.target.result; q('#lprev').style.display='block';
+    q('#lhint').style.display='none'; save();
+  };
+  r.readAsDataURL(f);
+}
+
+function loadDemo(){
+  S.sn='Jornada de Trabajo Interinstitucional'; S.sd='27 de mayo de 2026'; S.n=3;
+  S.boards=[
+    {t:'Equipo A',items:['Fortalecer redes comunitarias','Ampliar cobertura de servicios','Capacitación en liderazgo','Mapeo de actores locales']},
+    {t:'Equipo B',items:['Acceso a financiamiento','Alianzas con el sector privado','Rendición de cuentas','Sostenibilidad de proyectos']},
+    {t:'Equipo C',items:['Plataforma de datos abiertos','Comunicación estratégica','Formación de facilitadores','Tecnología para el monitoreo']},
+    {t:'Pizarra D',items:[]}
+  ];
+  S.conns=[];
+  q('#sn').value=S.sn; q('#sd').value=S.sd;
+  q('#ds').classList.remove('on');
+  updateNBtns(); renderBoards(); save();
+  toast('Datos de demo cargados');
+}
+
+function showErr(title,msg){
+  q('#et').textContent=title; q('#em').textContent=msg;
+  q('#eb').classList.add('on');
+  q('#eb').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function hideErr(){q('#eb').classList.remove('on')}
+
+// ---- AI TRACE ----
+async function doTrace(){
+  const boards=S.boards.slice(0,S.n);
+  const totalItems=boards.reduce((a,b)=>a+(b.items?b.items.length:0),0);
+  if(totalItems<2){toast('Agrega al menos 2 aportes antes de trazar hilos','er');return}
+  hideErr();
+  const btn=q('#bai'); btn.disabled=true;
+  btn.innerHTML='<span class="sp"></span>Analizando…';
+
+  const desc=boards.map((b,bi)=>{
+    const lbl=b.t||DTTL[bi];
+    const items=(b.items||[]).map((it,ii)=>`  [${bi}-${ii}] "${it}"`).join('\n');
+    return `PIZARRA ${bi+1} (${lbl}):\n${items||'  (sin aportes)'}`;
+  }).join('\n\n');
+
+  const prompt=`Eres un facilitador experto. Analiza los aportes e identifica convergencias estratégicas REALES.
+
+REGLAS ANTI-ALUCINACIONES:
+1. Usa ÚNICAMENTE el texto literal de los aportes.
+2. Cada conexión DEBE incluir fuentes de AL MENOS DOS pizarras distintas.
+3. No inventes contexto ni uses conocimiento externo.
+4. Identifica entre 3 y 6 conexiones.
+
+APORTES:
+${desc}
+
+Responde ÚNICAMENTE con JSON (sin texto, sin backticks):
+{"connections":[{"titulo":"...","sources":["0-0","1-1"],"propuesta":"...","prioridad":"alta"}]}
+Prioridad: "alta" o "media".`;
+
+  try{
+    const res=await fetch('/.netlify/functions/ai-connect',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({provider:q('#ai-p').value,prompt})
+    });
+    if(!res.ok){const t=await res.text().catch(()=>'');throw new Error(`HTTP ${res.status}${t?' — '+t.substring(0,120):''}`)}
+    const data=await res.json();
+    let raw=data.result||data.text||'';
+    if(typeof raw==='object') raw=JSON.stringify(raw);
+    raw=raw.replace(/```json|```/g,'').trim();
+    let parsed;
+    try{parsed=JSON.parse(raw)}catch{throw new Error('La IA devolvió un formato inesperado.')}
+    if(!parsed.connections||!Array.isArray(parsed.connections)) throw new Error('Respuesta sin conexiones válidas.');
+    S.conns=parsed.connections; save();
+    renderDiagram(); q('#ds').classList.add('on');
+    q('#ds').scrollIntoView({behavior:'smooth'});
+    toast(`${S.conns.length} ${S.conns.length===1?'hilo':'hilos'} trazados`);
+  }catch(err){
+    showErr('No se pudieron trazar los hilos',
+      `${err.message}\n\nVerifica que la función serverless esté desplegada en Netlify y que las variables de entorno OPENAI_API_KEY / GEMINI_API_KEY estén configuradas.`);
+  }finally{
+    btn.disabled=false; btn.innerHTML='✦ Trazar hilos con IA';
+  }
+}
+
+// ---- SVG DIAGRAM ----
+function renderDiagram(){
+  const boards=S.boards.slice(0,S.n);
+  const maxItems=Math.max(1,...boards.map(b=>(b.items||[]).length));
+  const CW=190,BH=52,BG=13,PT=68,PB=36,PS=50;
+  const SW=S.n*CW+PS*2;
+  const SH=PT+maxItems*(BH+BG)-BG+PB;
+  const svg=q('#dsvg');
+  svg.setAttribute('viewBox',`0 0 ${SW} ${SH}`);
+  svg.setAttribute('width',SW); svg.setAttribute('height',SH);
+  svg.innerHTML='';
+
+  const defs=svgE('defs');
+  const filt=svgE('filter',{id:'gw',x:'-40%',y:'-40%',width:'180%',height:'180%'});
+  filt.appendChild(svgE('feGaussianBlur',{stdDeviation:'4',result:'b'}));
+  const fm=svgE('feMerge');
+  fm.appendChild(svgE('feMergeNode',{in:'b'}));
+  fm.appendChild(svgE('feMergeNode',{in:'SourceGraphic'}));
+  filt.appendChild(fm); defs.appendChild(filt); svg.appendChild(defs);
+
+  const centers={};
+  boards.forEach((board,bi)=>{
+    const cx=PS+bi*CW+CW/2;
+    const color=COLS[bi];
+    const lbl=(board.t||DTTL[bi]);
+    const ht=svgE('text',{x:cx,y:PT-22,'text-anchor':'middle','font-family':'Caveat,cursive','font-size':'18','font-weight':'700',fill:color,filter:'url(#gw)'});
+    ht.textContent=lbl; svg.appendChild(ht);
+    if(bi<boards.length-1){
+      svg.appendChild(svgE('line',{x1:PS+(bi+1)*CW,y1:PT-32,x2:PS+(bi+1)*CW,y2:SH-PB/2,stroke:'rgba(232,224,208,0.1)','stroke-width':'1','stroke-dasharray':'4,6'}));
+    }
+    (board.items||[]).forEach((item,ii)=>{
+      const bx=cx-CW/2+10,by=PT+ii*(BH+BG),bw=CW-20,bh=BH;
+      const mcx=bx+bw/2,mcy=by+bh/2;
+      centers[`${bi}-${ii}`]={x:mcx,y:mcy};
+      svg.appendChild(svgE('rect',{x:bx,y:by,width:bw,height:bh,rx:'8',fill:'rgba(255,255,255,0.04)',stroke:color,'stroke-width':'1.5','stroke-opacity':'0.5'}));
+      const words=item.split(' '); let l1='',l2='',done=false;
+      words.forEach(w=>{if(!done&&(l1+' '+w).trim().length<=22)l1=(l1+' '+w).trim();else{done=true;l2=(l2+' '+w).trim()}});
+      if(l2.length>22) l2=l2.slice(0,22)+'…';
+      const t1=svgE('text',{x:mcx,y:by+17,'text-anchor':'middle','font-family':'Kalam,cursive','font-size':'11',fill:'rgba(232,224,208,0.88)'});
+      t1.textContent=l1; svg.appendChild(t1);
+      if(l2){const t2=svgE('text',{x:mcx,y:by+30,'text-anchor':'middle','font-family':'Kalam,cursive','font-size':'11',fill:'rgba(232,224,208,0.65)'});t2.textContent=l2;svg.appendChild(t2)}
+      const id=svgE('text',{x:bx+4,y:by+bh-5,'font-family':'Inter Tight,sans-serif','font-size':'8',fill:color,opacity:'0.5'});
+      id.textContent=`${bi}-${ii}`; svg.appendChild(id);
+    });
+  });
+
+  (S.conns||[]).forEach((conn,ci)=>{
+    const col=conn.prioridad==='alta'?'#FDE68A':'#93C5FD';
+    const sw=conn.prioridad==='alta'?2.2:1.5;
+    const da=conn.prioridad==='alta'?null:'6,4';
+    const srcs=(conn.sources||[]).filter(s=>centers[s]);
+    for(let si=0;si<srcs.length-1;si++){
+      const a=centers[srcs[si]],b=centers[srcs[si+1]];
+      if(!a||!b) continue;
+      const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+      const d=`M${a.x},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`;
+      const gp=svgE('path',{d,stroke:col,'stroke-width':sw+5,'stroke-opacity':'0.1',fill:'none',filter:'url(#gw)'});
+      if(da) gp.setAttribute('stroke-dasharray',da); svg.appendChild(gp);
+      const mp=svgE('path',{d,stroke:col,'stroke-width':sw,'stroke-opacity':'0.82',fill:'none'});
+      if(da) mp.setAttribute('stroke-dasharray',da); svg.appendChild(mp);
+      svg.appendChild(svgE('circle',{cx:mx,cy:my,r:'10',fill:col,opacity:'0.92'}));
+      const nt=svgE('text',{x:mx,y:my+4,'text-anchor':'middle','font-family':'Kalam,cursive','font-size':'10','font-weight':'700',fill:'#1a2024'});
+      nt.textContent=pad(ci+1); svg.appendChild(nt);
+    }
+  });
+  renderCards();
+}
+
+// ---- CONNECTION CARDS ----
+function renderCards(){
+  const area=q('#ca'); area.innerHTML='';
+  (S.conns||[]).forEach((conn,ci)=>{
+    const num=pad(ci+1);
+    const phigh=conn.prioridad==='alta';
+    const chips=(conn.sources||[]).map(s=>{
+      const bi=parseInt(s.split('-')[0]);
+      const c=COLS[bi%4];
+      return `<span class="chip" style="color:${c};border-color:${c}40">${esc(getBL(bi))}</span>`;
+    }).join('');
+    const card=document.createElement('div'); card.className='cc';
+    card.innerHTML=`<div class="cch">
+      <div class="cn">${num}</div>
+      <div class="ctw">
+        <div class="ct">${esc(conn.titulo||'Sin título')}</div>
+        <span class="ptag ${phigh?'ph':'pm'}">${phigh?'Alta':'Media'} prioridad</span>
+      </div></div>
+      <div class="css2">${chips}</div>
+      <div class="cpw">
+        <div class="cpl">Propuesta de acción</div>
+        <textarea class="cpta" onchange="updP(${ci},this.value)">${esc(conn.propuesta||'')}</textarea>
+      </div>
+      <div class="ccf">
+        <button class="bsm bec" onclick="openEC(${ci})">Editar todo</button>
+        <button class="bsm bdc" onclick="delConn(${ci})">Eliminar</button>
+      </div>`;
+    area.appendChild(card);
+  });
+}
+
+function updP(ci,v){if(S.conns[ci]) S.conns[ci].propuesta=v; dbSave()}
+
+function openEC(ci){
+  editCI=ci; const c=S.conns[ci];
+  q('#ec-ti').value=c.titulo||'';
+  q('#ec-pr').value=c.propuesta||'';
+  q('#ec-prio').value=c.prioridad||'media';
+  sm('m-ec');
+}
+function saveEC(){
+  if(editCI<0) return;
+  S.conns[editCI].titulo=q('#ec-ti').value;
+  S.conns[editCI].propuesta=q('#ec-pr').value;
+  S.conns[editCI].prioridad=q('#ec-prio').value;
+  save(); renderDiagram(); hm('m-ec');
+}
+function delConn(ci){
+  S.conns.splice(ci,1); save();
+  if(!S.conns.length) q('#ds').classList.remove('on');
+  else renderDiagram();
+}
+
+function openAddConn(){
+  q('#ac-ti').value=''; q('#ac-pr').value=''; q('#ac-prio').value='media';
+  const cont=q('#ac-src'); cont.innerHTML='';
+  S.boards.slice(0,S.n).forEach((board,bi)=>{
+    if(!board.items||!board.items.length) return;
+    const lbl=board.t||DTTL[bi]; const col=COLS[bi];
+    const row=document.createElement('div'); row.style.marginBottom='8px';
+    row.innerHTML=`<label class="ml" style="color:${col}">${esc(lbl)}</label>
+      <select class="ms" id="as-${bi}">
+        <option value="">— No conectar —</option>
+        ${board.items.map((it,ii)=>`<option value="${bi}-${ii}">[${bi}-${ii}] ${esc(it.substring(0,45))}</option>`).join('')}
+      </select>`;
+    cont.appendChild(row);
+  });
+  sm('m-ac');
+}
+function saveAC(){
+  const title=q('#ac-ti').value.trim();
+  if(!title){toast('Ingresa un título para la conexión','er');return}
+  const srcs=[];
+  for(let bi=0;bi<S.n;bi++){const sel=q('#as-'+bi);if(sel&&sel.value) srcs.push(sel.value)}
+  if(srcs.length<2){toast('Selecciona aportes de al menos 2 pizarras','er');return}
+  if(!S.conns) S.conns=[];
+  S.conns.push({titulo:title,sources:srcs,propuesta:q('#ac-pr').value,prioridad:q('#ac-prio').value});
+  save(); renderDiagram(); q('#ds').classList.add('on'); hm('m-ac');
+}
+
+// ---- ATTENDEES ----
+function openAtt(){
+  const lst=q('#at-lst'); lst.innerHTML='';
+  const ex=S.att||[];
+  if(ex.length) ex.forEach(a=>addAtt(a)); else addAtt();
+  sm('m-at');
+}
+function addAtt(a=null){
+  const row=document.createElement('div'); row.className='ar2';
+  row.innerHTML=`<div class="af">
+    <input class="ai" placeholder="Nombre completo" value="${a?esc(a.nombre):''}">
+    <input class="ai" placeholder="Cargo / Rol" value="${a?esc(a.cargo):''}">
+    <input class="ai" placeholder="Organización" value="${a?esc(a.org):''}">
+  </div><button class="brat" onclick="this.parentElement.remove()">✕</button>`;
+  q('#at-lst').appendChild(row);
+}
+function getAtts(){
+  return Array.from(qa('#at-lst .ar2')).map(row=>{
+    const ins=row.querySelectorAll('.ai');
+    return {nombre:ins[0].value.trim(),cargo:ins[1].value.trim(),org:ins[2].value.trim()};
+  }).filter(a=>a.nombre);
+}
+
+// ---- PDF EXPORT ----
+async function genPDF(){
+  const atts=getAtts(); S.att=atts; hm('m-at');
+  if(typeof window.jspdf==='undefined'){toast('jsPDF no disponible. Verifica la conexión.','er');return}
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210,M=20,TW=170; let y=M;
+  function chk(n=14){if(y+n>282){doc.addPage();y=M}}
+  function h1(t){chk(10);doc.setFont('times','bold');doc.setFontSize(13);doc.setTextColor(20,20,20);doc.text(t,W/2,y,{align:'center'});y+=8}
+  function h2(t){chk(12);doc.setFont('times','bold');doc.setFontSize(11);doc.setTextColor(30,30,30);doc.text(t,M,y);y+=7}
+  function p(t){chk(8);doc.setFont('times','normal');doc.setFontSize(10);doc.setTextColor(50,50,50);
+    doc.splitTextToSize(t,TW).forEach(l=>{chk(6);doc.text(l,M,y);y+=5.5})}
+  function rule(){chk(4);doc.setDrawColor(190,190,190);doc.setLineWidth(0.3);doc.line(M,y,W-M,y);y+=5}
+  function gap(n=4){y+=n}
+  if(S.logo){try{doc.addImage(S.logo,'PNG',M,y,26,12)}catch(e){}; y+=16}
+  h1('ACTA DE JORNADA DE TRABAJO'); h1(S.sn||'Jornada Colaborativa'); gap(2); rule();
+  p(`En la ciudad de _________, a los ${S.sd||'__________'}, reunidos en sesión de trabajo interinstitucional, las personas abajo firmantes procedieron a desarrollar la presente jornada conforme a la agenda establecida.`);
+  gap(); rule();
+  h2('I. DE LOS PARTICIPANTES');
+  if(!atts.length){p('No se registraron asistentes.')}
+  else{
+    const byOrg={};
+    atts.forEach(a=>{const o=a.org||'Sin organización';if(!byOrg[o])byOrg[o]=[];byOrg[o].push(a)});
+    Object.entries(byOrg).forEach(([org,ppl])=>{
+      chk(10);doc.setFont('times','bold');doc.setFontSize(10);doc.text(org+':',M,y);y+=5.5;
+      ppl.forEach(p2=>{doc.setFont('times','normal');doc.setFontSize(10);doc.text(`  • ${p2.nombre}${p2.cargo?', '+p2.cargo:''}`,M+3,y);y+=5.5});
+    });
+  }
+  gap(); rule();
+  h2('II. DEL OBJETO DE LA JORNADA');
+  p('La presente jornada tuvo por objeto facilitar el intercambio de experiencias y capacidades entre los equipos participantes, identificando convergencias estratégicas mediante metodología colaborativa asistida por inteligencia artificial.');
+  gap(); rule();
+  S.boards.slice(0,S.n).forEach((board,bi)=>{
+    chk(14); h2(`${ROM[bi+2]}. APORTES: ${(board.t||DTTL[bi]).toUpperCase()}`);
+    if(!(board.items&&board.items.length)){p('No se registraron aportes.')}
+    else board.items.forEach((it,ii)=>{chk(6);doc.setFont('times','normal');doc.setFontSize(10);doc.text(`  ${ii+1}. ${it}`,M+3,y);y+=5.5});
+    gap(); rule();
+  });
+  chk(14); h2(`${ROM[S.n+2]}. LÍNEAS ESTRATÉGICAS IDENTIFICADAS`);
+  p('Mediante el análisis de los aportes presentados, se identificaron las siguientes convergencias:'); gap(2);
+  (S.conns||[]).forEach((conn,ci)=>{
+    chk(20);
+    doc.setFont('times','bold');doc.setFontSize(10);
+    doc.text(`Línea ${pad(ci+1)}: ${conn.titulo||'Sin título'} [${(conn.prioridad||'media').toUpperCase()}]`,M,y);y+=5.5;
+    const srcs=(conn.sources||[]).map(s=>{const[bi,ii]=s.split('-').map(Number);return `${getBL(bi)}: "${(S.boards[bi]&&S.boards[bi].items[ii])||s}"`}).join('; ');
+    p(`Aportes: ${srcs}`);
+    if(conn.propuesta) p(`Propuesta: ${conn.propuesta}`);
+    gap(2);
+  });
+  rule();
+  h2(`${ROM[S.n+3]}. DE LA ANUENCIA Y PRÓXIMOS PASOS`);
+  p('Las partes expresan su conformidad con los aportes y líneas estratégicas registradas, comprometiéndose a dar seguimiento a las propuestas identificadas.');
+  gap(5); p('Leída la presente acta, los participantes la suscriben en señal de aprobación:'); gap(7);
+  const sigW=(TW-8)/2;
+  const sigList=atts.length?atts:[{nombre:'___________________________',cargo:'',org:''}];
+  sigList.forEach((a,idx)=>{
+    if(idx%2===0) chk(24);
+    const col=idx%2, sx=M+col*(sigW+8);
+    doc.setDrawColor(120,120,120);doc.setLineWidth(0.3);doc.line(sx,y,sx+sigW-4,y);
+    doc.setFont('times','normal');doc.setFontSize(9);doc.setTextColor(20,20,20);
+    doc.text(a.nombre,sx,y+4.5);
+    doc.setFontSize(8);doc.setTextColor(100,100,100);
+    doc.text([a.cargo,a.org].filter(Boolean).join(' · ')||' ',sx,y+9);
+    doc.setTextColor(50,50,50);
+    if(col===1||idx===sigList.length-1) y+=22;
+  });
+  if((S.conns||[]).length>0){
+    try{
+      const svgEl=q('#dsvg');
+      if(svgEl){
+        doc.addPage(); y=M; h2('DIAGRAMA DE HILOS CONECTORES'); gap(2);
+        const svgStr=new XMLSerializer().serializeToString(svgEl);
+        const blob=new Blob([svgStr],{type:'image/svg+xml;charset=utf-8'});
+        const url=URL.createObjectURL(blob);
+        await new Promise(res=>{
+          const img=new Image();
+          img.onload=()=>{
+            const cv=document.createElement('canvas');
+            cv.width=img.naturalWidth||800; cv.height=img.naturalHeight||400;
+            const ctx=cv.getContext('2d');
+            ctx.fillStyle='#1a2024'; ctx.fillRect(0,0,cv.width,cv.height);
+            ctx.drawImage(img,0,0);
+            try{const ph=TW*(cv.height/cv.width);doc.addImage(cv.toDataURL('image/png'),'PNG',M,y,TW,Math.min(ph,185))}catch(e){}
+            URL.revokeObjectURL(url); res();
+          };
+          img.onerror=()=>{URL.revokeObjectURL(url);res()};
+          img.src=url;
+        });
+      }
+    }catch(e){console.error(e)}
+  }
+  const tp=doc.getNumberOfPages();
+  for(let pg=1;pg<=tp;pg++){
+    doc.setPage(pg);doc.setFont('times','italic');doc.setFontSize(8);doc.setTextColor(160,160,160);
+    doc.text(`${S.sn||'Pizarra Colaborativa'} · Pág. ${pg} de ${tp}`,W/2,293,{align:'center'});
+  }
+  doc.save((S.sn||'Acta').replace(/\s+/g,'_')+'.pdf');
+  toast('PDF generado correctamente');
+}
+
+// ---- INIT ----
+load();
+renderAll();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+window.addEventListener('beforeunload',save);
+</script>
+</body>
+</html>
